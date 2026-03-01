@@ -1,0 +1,24 @@
+# Environments
+venv/
+env/
+.env
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE / OS specific files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Notebook caches
+.ipynb_checkpoints/
+
+# Data and Results (Usually ignored, but configured to keep specific files if needed)
+results/encoder_models/
+results_all*.zip
+data/raw/
+data/processed/

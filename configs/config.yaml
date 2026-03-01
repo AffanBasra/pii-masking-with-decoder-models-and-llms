@@ -1,0 +1,35 @@
+data:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  email_injection_rate: 0.20
+  val_split_ratio: 0.15
+  random_seed: 42
+
+encoder:
+  models:
+    - "bert-base-cased"
+    - "distilbert-base-cased"
+    - "microsoft/deberta-v3-small"
+  max_seq_length: 128
+  batch_size: 16
+  epochs: 5
+  learning_rate: 2.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  early_stopping_patience: 2
+
+llm:
+  models:
+    - "meta-llama/Llama-3.2-1B-Instruct"
+    - "Qwen/Qwen2.5-1.5B-Instruct"
+    - "google/gemma-2-2b-it"
+  quantization: "4bit"
+  max_new_tokens: 256
+  temperature: 0.1
+
+labels:
+  - "O"
+  - "B-PER"
+  - "I-PER"
+  - "B-EMAIL"
+  - "I-EMAIL"

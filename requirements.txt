@@ -1,0 +1,9 @@
+torch
+transformers
+accelerate
+bitsandbytes
+pyyaml
+seqeval
+scikit-learn
+matplotlib
+pandas
