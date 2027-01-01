@@ -1,10 +1,24 @@
 # PII Masking Pipeline
 
-An automated, privacy-compliant machine learning pipeline designed to detect and mask Personally Identifiable Information (PII) — specifically **Person Names** and **Email Addresses** — from raw text. 
+A machine learning pipeline that finds and masks Personally Identifiable Information (PII) — specifically **Person Names** and **Email Addresses** — from raw text. 
 
 This project was built to compare two distinct ML architectures for compliance redaction:
 1. **Fine-Tuned Encoder Transformers** (BERT, DistilBERT, DeBERTa-v3)
 2. **Quantized Generative LLMs** (LLaMA-3.2, Qwen-2.5, Gemma-2) via Zero-Shot and Few-Shot Prompting.
+
+## 📊 Results
+
+Fine-tuned models on the test set (names, plus emails added by the data step):
+
+| Model | Precision | Recall | F1 |
+|---|---|---|---|
+| bert-base-cased | 0.983 | 0.986 | **0.985** |
+| microsoft/deberta-v3-small | 0.981 | 0.983 | 0.982 |
+| distilbert-base-cased | 0.982 | 0.978 | 0.980 |
+
+**The LLM rows are not a result yet.** `results/comparison.csv` also lists Qwen-2.5 and Gemma-2 at 0.60 F1. Those come from 10 sentences only, and the two saved prediction files are identical, so they need a full run before anyone compares them with the models above. They were also made before the fix that tags every mention of a name.
+
+The emails are synthetic: each one is built from a name in the sentence and placed in brackets after it. Real emails show up in messier places, so expect lower scores on real text.
 
 ## 🚀 Setup
 
@@ -40,15 +54,22 @@ python run_llm.py --few_shot
 python run_evaluation.py
 ```
 
+Run the tests. They need no GPU and no model:
+
+```bash
+pip install pytest
+python -m pytest
+```
+
 ## 🔍 Local Inference (`inference.py`)
 
-You can test the trained models natively against any arbitrary string using the custom `inference.py` script. It intelligently merges subword boundaries and protects spacing. 
+You can test the trained models natively against any arbitrary string using the custom `inference.py` script. It joins split words, keeps the spacing, and masks the rest of an email address when the model finds only part of it. 
 
 **Using a Fine-Tuned Encoder:**
 ```bash
 python inference.py --model_type encoder --model_name bert-base-cased --text "Call Dr. John Smith at john.smith@clinic.com for your appointment."
 
-# Output: Call Dr. [REDACTED] at [REDACTED].com for your appointment.
+# Output: Call Dr. [REDACTED] at [REDACTED] for your appointment.
 ```
 
 **Using a Generative LLM (Zero-Shot or Few-Shot):**
@@ -68,7 +89,9 @@ python inference.py --model_type llm --model_name meta-llama/Llama-3.2-1B-Instru
 ├── src/
 │   ├── data/              # Dataloaders, token aligners, synthetic email injectors
 │   ├── evaluation/        # Strict sequence evaluation (seqeval) tools
-│   └── models/            # Encoder loops & LLM formatting/Regex prompt pipelines
+│   ├── models/            # Encoder loops & LLM prompts
+│   └── masking.py         # Reads model answers and masks the text
+├── tests/                 # Tests for masking.py
 ├── results/               # Saved Model Weights, Evaluation CSVs, and Comparison Plots
 ├── run_*.py               # Entry-point pipeline execution scripts
 ├── inference.py           # On-demand local masking interface
