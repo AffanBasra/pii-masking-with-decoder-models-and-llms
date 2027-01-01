@@ -1,7 +1,7 @@
-import json
-import re
 import torch
 from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig
+
+from src.masking import parse_entities, tag_tokens
 
 
 ZERO_SHOT_PROMPT_TEMPLATE = '''Identify all person names and email addresses in the following sentence.
@@ -93,41 +93,7 @@ def build_prompt(sentence, few_shot=False):
 
 def parse_llm_output(output_text, tokens):
     """Parse LLM JSON output into BIO tags aligned with the original tokens."""
-    tags = ["O"] * len(tokens)
-    
-    try:
-        match = re.search(r'\[.*?\]', output_text, re.DOTALL)
-        if not match:
-            return tags
-        entities = json.loads(match.group())
-    except:
-        return tags
-
-    if not isinstance(entities, list):
-        return tags
-
-    for ent in entities:
-        if not isinstance(ent, dict):
-            continue
-
-        text = ent.get("entity", "")
-        etype = ent.get("type", "").upper()
-
-        if etype not in ("PER", "EMAIL"):
-            continue
-
-        words = text.split()
-        if not words:
-            continue
-
-        for i in range(len(tokens) - len(words) + 1):
-            if tokens[i:i+len(words)] == words:
-                tags[i] = f"B-{etype}"
-                for j in range(1, len(words)):
-                    tags[i+j] = f"I-{etype}"
-                break
-
-    return tags
+    return tag_tokens(parse_entities(output_text), tokens)
 
 
 def run_llm_inference(model, tokenizer, test_data, max_new_tokens=256, temperature=0.1, few_shot=False):
